@@ -10,3 +10,5 @@ node_modules
 keycloak.txt
 /.superpowers
 /devops/data
+
+docs/secrets
