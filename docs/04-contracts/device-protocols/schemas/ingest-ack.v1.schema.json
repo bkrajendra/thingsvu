@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.thingsvu.com/device/ingest-ack.v1.json",
+  "title": "Ingest acknowledgement v1 (cloud to device). Sent only after JetStream durable acceptance",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "accepted": { "type": "array", "items": { "type": "string", "format": "uuid" }, "maxItems": 100 },
+    "duplicates": { "type": "array", "items": { "type": "string", "format": "uuid" }, "maxItems": 100 },
+    "rejected": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["event_id", "code"],
+        "properties": {
+          "event_id": { "type": "string" },
+          "code": { "type": "string", "maxLength": 64 }
+        }
+      }
+    },
+    "boot_id": { "type": "string" },
+    "acked_through_seq": { "type": "integer", "minimum": 0, "description": "All events of boot_id with sequence_no <= this are durably accepted" }
+  }
+}

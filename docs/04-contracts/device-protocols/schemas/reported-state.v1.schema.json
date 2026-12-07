@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.thingsvu.com/device/reported-state.v1.json",
+  "title": "Reported state v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "state_version", "reported_at", "state"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "state_version": { "type": "integer", "minimum": 0, "description": "Desired version the device has applied, or its own counter" },
+    "reported_at": { "type": "string", "format": "date-time" },
+    "state": { "type": "object", "maxProperties": 64 }
+  }
+}

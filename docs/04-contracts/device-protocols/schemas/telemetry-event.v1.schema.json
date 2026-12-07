@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.thingsvu.com/device/telemetry-event.v1.json",
+  "title": "Telemetry event v1",
+  "description": "Device to cloud telemetry. tenant_id is never accepted from the device; the platform derives it from the credential.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "event_id", "event_time", "measurements"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "event_id": { "type": "string", "format": "uuid", "description": "Stable across retries" },
+    "device_id": { "type": "string", "format": "uuid", "description": "Optional; must equal the authenticated device if present" },
+    "boot_id": { "type": "string", "minLength": 8, "maxLength": 36, "description": "Random per boot; scopes sequence_no" },
+    "sequence_no": { "type": "integer", "minimum": 0, "description": "Monotonic per boot_id" },
+    "event_time": { "type": "string", "format": "date-time", "description": "UTC, ISO 8601 with Z" },
+    "firmware_version": { "type": "string", "maxLength": 32 },
+    "quality": { "enum": ["good", "uncertain", "bad"], "default": "good" },
+    "measurements": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 50,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "number" },
+          { "type": "boolean" },
+          { "type": "string", "maxLength": 256 },
+          { "type": "object", "maxProperties": 16 }
+        ]
+      }
+    }
+  }
+}
