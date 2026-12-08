@@ -26,7 +26,14 @@ Status: Accepted · Last reviewed: 2026-12-07
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`), scope = module (`feat(devices): ...`).
 - Every PR: linked feature/task, tests, docs updated, migration notes if any.
 
-## Pipeline (Jenkins)
+## Pipeline
+
+### PR checks: GitHub Actions (current)
+[`.github/workflows/api-ci.yml`](../../.github/workflows/api-ci.yml) runs on every push to `main` and every PR that touches `api/`: install (frozen lockfile, pnpm store cache), ESLint with zero warnings, `tsc`, build, unit + integration tests against TimescaleDB, Redis and Keycloak containers (Keycloak realm from `devops/keycloak/create-dev-realm.sh`), then e2e. Free for this public repo and needs no CI server.
+
+### Build and deploy: Jenkins (target)
+Steps 4 to 8 below start when there is a container image and a cluster to deploy to.
+
 
 1. Install (`pnpm install --frozen-lockfile`, store cache keyed on lockfile hash).
 2. Lint, type-check, unit tests.

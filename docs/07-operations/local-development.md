@@ -20,6 +20,7 @@ cp api/.env.example api/.env                                # then set KEYCLOAK_
 `APP_BASE_URL` and `WEB_BASE_URL` must use the tenant host (`http://demo.localhost:3000`, `http://demo.localhost:4200`). Plain `localhost` breaks the login round trip with "OAuth state mismatch".
 
 ## Keycloak realm (first time)
+Scripted (Linux, macOS, Git Bash): `KEYCLOAK_CLIENT_SECRET=<your-dev-secret> devops/keycloak/create-dev-realm.sh`, then put the same secret in `api/.env`. CI uses the same script. By hand:
 1. Open `http://localhost:8081`, log in with the admin credentials from `devops/keycloak/docker-compose.yml`.
 2. Create realm `thingsvu` and confidential client `thingsvu` with redirect URI `http://demo.localhost:3000/api/v1/auth/callback`, web origin `http://demo.localhost:4200`, standard flow on.
 3. Copy the client secret into `api/.env`.

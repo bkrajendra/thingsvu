@@ -59,7 +59,11 @@ export class AuthController {
     // attacker who planted a known session ID before login would otherwise
     // inherit the now-authenticated session.
     await new Promise<void>((resolve, reject) => {
-      req.session.regenerate((err) => (err ? reject(err) : resolve()));
+      req.session.regenerate((err) =>
+        err
+          ? reject(err instanceof Error ? err : new Error(String(err)))
+          : resolve(),
+      );
     });
     req.session.user = sessionUser;
 

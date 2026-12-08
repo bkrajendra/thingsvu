@@ -16,7 +16,7 @@ This table is the single place to see progress. Per-task status lives in each fe
 
 | Feature | Phase | Status | Tasks done | Next task |
 |---|---|---|---|---|
-| [tenancy-rls-migration](tenancy-rls-migration/tasks.md) | 0 | In progress | 6 / 9 | T-7 CI pipeline, T-8 drop old schemas on dev machines, T-9 benchmark |
+| [tenancy-rls-migration](tenancy-rls-migration/tasks.md) | 0 | In progress | 7 / 9 | T-8 drop old schemas on dev machines, T-9 benchmark |
 | [tenant-access-control](tenant-access-control/tasks.md) | 0 | Done | 7 / 7 | Membership audit events wait on the audit writer |
 | [device-provisioning](device-provisioning/spec.md) | 0 | Draft | n/a | Write design, plan, tasks |
 | [web-console](web-console/spec.md) | 0 to 3 | Draft, awaiting UI design spec | n/a | UI design spec |
@@ -25,7 +25,8 @@ This table is the single place to see progress. Per-task status lives in each fe
 ### Cross-cutting backlog (no feature folder yet)
 | Item | Phase | Status |
 |---|---|---|
-| CI pipeline (lint, type check, unit + integration tests with Postgres service); fix 22 pre-existing lint errors first | 0 | Todo |
+| CI pipeline (lint, type check, unit + integration tests with Postgres service); fix 22 pre-existing lint errors first | 0 | Done (GitHub Actions `api-ci.yml`, lint clean) |
+| Secret scanning (gitleaks) in CI | 0 | Todo, after history purge |
 | Audit table and audit writer | 0 | Todo |
 | Structured JSON logs, `/metrics`, health probes | 0 | Todo |
 | WAL archiving off-box | 0 | Todo |

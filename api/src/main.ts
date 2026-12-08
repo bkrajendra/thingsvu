@@ -60,4 +60,4 @@ async function bootstrap() {
 
   await app.listen(config.get<number>('PORT')!);
 }
-bootstrap();
+void bootstrap();

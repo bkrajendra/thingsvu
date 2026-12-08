@@ -7,7 +7,9 @@ import { hashDeviceToken } from '../common/device-token.util';
 import { appTestDb, createTestTenant } from '../testing/db';
 
 function contextWithToken(token?: string): ExecutionContext {
-  const req: any = { headers: token ? { 'x-device-token': token } : {} };
+  const req: { headers: Record<string, string>; deviceAuth?: unknown } = {
+    headers: token ? { 'x-device-token': token } : {},
+  };
   return {
     switchToHttp: () => ({ getRequest: () => req }),
   } as unknown as ExecutionContext;
@@ -51,7 +53,7 @@ describe('DeviceTokenGuard', () => {
 
   it('accepts a valid token and attaches deviceAuth to the request', async () => {
     const ctx = contextWithToken(validToken);
-    const req = (ctx.switchToHttp().getRequest as () => any)();
+    const req = ctx.switchToHttp().getRequest<{ deviceAuth?: unknown }>();
     const allowed = await guard.canActivate(ctx);
     expect(allowed).toBe(true);
     expect(req.deviceAuth).toEqual({ tenantId, deviceId });

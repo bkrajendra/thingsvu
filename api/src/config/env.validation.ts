@@ -49,7 +49,9 @@ export const envSchema = Joi.object({
 export type EnvShape = Record<string, string | undefined>;
 
 export function validateEnv(env: EnvShape): EnvShape {
-  const { error, value } = envSchema.validate(env, { abortEarly: false });
+  const { error, value } = envSchema.validate(env, {
+    abortEarly: false,
+  }) as { error?: Joi.ValidationError; value: EnvShape };
   if (error) {
     throw new Error(`Config validation error: ${error.message}`);
   }

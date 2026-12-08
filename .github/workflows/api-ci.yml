@@ -1,0 +1,114 @@
+name: API CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "api/**"
+      - "devops/keycloak/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/api-ci.yml"
+  pull_request:
+    paths:
+      - "api/**"
+      - "devops/keycloak/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/api-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Dev/CI-only values; the services below exist only for this job.
+  KEYCLOAK_ADMIN_BASE_URL: http://localhost:8081
+  KEYCLOAK_ADMIN_USERNAME: admin
+  KEYCLOAK_ADMIN_PASSWORD: adminpassword
+  KEYCLOAK_REALM: thingsvu
+  KEYCLOAK_CLIENT_ID: thingsvu
+  KEYCLOAK_CLIENT_SECRET: ci-client-secret
+  TEST_DB_HOST: localhost
+  TEST_DB_ADMIN_USER: postgres
+  TEST_DB_ADMIN_PASSWORD: postgres
+  REDIS_HOST: localhost
+  REDIS_PORT: "6379"
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: api
+
+    services:
+      postgres:
+        image: timescale/timescaledb:latest-pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+
+    steps:
+      # Keycloak needs the start-dev command, which service containers cannot pass.
+      # Started first so it boots while dependencies install.
+      - name: Start Keycloak
+        working-directory: .
+        run: >-
+          docker run -d --name keycloak -p 8081:8080
+          -e KC_BOOTSTRAP_ADMIN_USERNAME=$KEYCLOAK_ADMIN_USERNAME
+          -e KC_BOOTSTRAP_ADMIN_PASSWORD=$KEYCLOAK_ADMIN_PASSWORD
+          quay.io/keycloak/keycloak:26.4 start-dev
+
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.9.0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile --filter api...
+
+      - name: Lint
+        run: pnpm exec eslint "{src,test}/**/*.ts" --max-warnings 0
+
+      - name: Type check
+        run: pnpm exec tsc --noEmit
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Create Keycloak realm and client
+        working-directory: .
+        run: devops/keycloak/create-dev-realm.sh
+
+      - name: Unit and integration tests
+        run: pnpm exec jest --ci
+
+      - name: E2E tests
+        # AppModule reads api/.env; point it at the test database the step above created.
+        run: |
+          sed 's/^DB_NAME=.*/DB_NAME=thingsvu_test/' .env.example > .env
+          pnpm exec jest --config test/jest-e2e.json --ci
+
+      - name: Keycloak logs on failure
+        if: failure()
+        working-directory: .
+        run: docker logs keycloak --tail 200

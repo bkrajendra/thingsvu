@@ -48,11 +48,11 @@ Plan: [plan.md](plan.md). Format: [task template](../../templates/task.md).
 - Result: `seed:demo` seeds pooled tables.
 
 ### T-7: CI guards
-- Status: In progress · Depends on: T-2
+- Status: Done · Depends on: T-2
 - Files: `api/eslint.config.mjs` (no-restricted-syntax for `.schema(` on models), `scripts/check-rls-policies.sql` or test, CI workflow
 - Done when: TC-7 and TC-8 fail the build on a deliberate violation.
 - Tests: TC-7, TC-8
-- Result: ESLint `no-restricted-syntax` blocks `.schema(` and `search_path` (TC-7); `schema-policy.spec.ts` checks RLS coverage (TC-8). Remaining: run them in a CI pipeline (cross-cutting backlog item).
+- Result: ESLint `no-restricted-syntax` blocks `.schema(` and `search_path` (TC-7); `schema-policy.spec.ts` checks RLS coverage (TC-8). Both run in `.github/workflows/api-ci.yml` on every push to `main` and every PR (2026-12-08).
 
 ### T-8: Remove schema-per-tenant code and schemas
 - Status: In progress · Depends on: T-5, T-6

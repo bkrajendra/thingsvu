@@ -31,7 +31,8 @@ describe('validateEnv', () => {
   });
 
   it('rejects a missing required variable', () => {
-    const { DB_HOST, ...rest } = base;
+    const rest: Record<string, string | undefined> = { ...base };
+    delete rest.DB_HOST;
     expect(() => validateEnv(rest)).toThrow(/DB_HOST/);
   });
 

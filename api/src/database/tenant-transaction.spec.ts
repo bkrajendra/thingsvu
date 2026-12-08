@@ -158,10 +158,8 @@ describe('RLS tenant isolation (tenancy-rls-migration)', () => {
 
   it('rejects a non-UUID tenant id before touching the database', async () => {
     await expect(
-      withTenantTransaction(
-        db,
-        "x'; DROP TABLE app.devices; --",
-        () => Promise.resolve(1),
+      withTenantTransaction(db, "x'; DROP TABLE app.devices; --", () =>
+        Promise.resolve(1),
       ),
     ).rejects.toThrow(/must be a UUID/);
   });
