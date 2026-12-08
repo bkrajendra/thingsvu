@@ -16,7 +16,7 @@ Plan: [plan.md](plan.md). Format: [task template](../../templates/task.md).
 - Do: Umzug with SequelizeStorage in `app.migrations`; tables per design; policies from the RLS template; grants for the app role; `migrate` npm script.
 - Done when: fresh DB migrates with no errors; `\d+` shows RLS enabled and forced on every tenant table.
 - Tests: TC-8
-- Result: `migrate` script, migrations `0001-platform`, `0002-tenant-tables`, `0003-telemetry`, history in `app.migrations`. TimescaleDB compression refuses RLS tables, so telemetry uses a tenant-filtered view (ADR-013, Proposed).
+- Result: `migrate` script, migrations `0001-platform`, `0002-tenant-tables`, `0003-telemetry`, history in `app.migrations`. TimescaleDB compression refuses RLS tables, so telemetry uses a tenant-filtered view (ADR-013, Accepted).
 
 ### T-3: Tenant transaction helper and isolation tests
 - Status: Done · Depends on: T-2

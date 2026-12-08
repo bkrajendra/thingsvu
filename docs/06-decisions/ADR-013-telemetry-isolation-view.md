@@ -1,7 +1,7 @@
 # ADR-013: Telemetry hypertable isolated by a tenant-filtered view, not RLS
 
 ## Status
-Proposed (2026-12-08). Amends ADR-002 for the telemetry hypertable only. Implemented on this basis in tenancy-rls-migration; reversible until production data exists.
+Accepted (2026-12-08, owner decision). Amends ADR-002 for the telemetry hypertable only.
 
 ## Context
 ADR-002 requires `ENABLE` + `FORCE ROW LEVEL SECURITY` on every tenant-owned table. ADR-003 chose TimescaleDB with compression for telemetry. On TimescaleDB 2.32 the migration fails with `columnstore cannot be used on table with row security`. Compression typically cuts telemetry storage by an order of magnitude, which matters on a single VPS.

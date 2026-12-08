@@ -32,6 +32,5 @@ This table is the single place to see progress. Per-task status lives in each fe
 | Purge leaked secrets from git history (needs owner approval for force-push) | 0 | Todo |
 | Re-issue demo device token | 0 | Todo (owner) |
 | Diagnose Cloudflare Workers build failure | 0 | Blocked on build log |
-| Decide ADR-013 (telemetry isolation via view) | 0 | Waiting on owner |
 
 Next to be specified (no folder yet): device state and commands, firmware OTA campaigns, rules and notifications, real-time gateway. Domain rules for them already exist in [`03-domain`](../03-domain/).
