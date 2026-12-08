@@ -12,3 +12,5 @@ keycloak.txt
 /devops/data
 
 docs/secrets
+# Any secrets folder, anywhere in the repo
+secrets/
