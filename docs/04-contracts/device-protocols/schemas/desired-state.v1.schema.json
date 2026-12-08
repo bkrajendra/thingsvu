@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.thingsvu.com/device/desired-state.v1.json",
+  "title": "Desired state v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "desired_version", "updated_at", "state"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "desired_version": { "type": "integer", "minimum": 1 },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "state": { "type": "object", "maxProperties": 64 }
+  }
+}

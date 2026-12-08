@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.thingsvu.com/device/command.v1.json",
+  "title": "Command v1 (cloud to device)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "command_id", "correlation_id", "device_id", "command_type", "parameters", "issued_at", "expires_at"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "command_id": { "type": "string", "format": "uuid", "description": "Device-side idempotency key" },
+    "correlation_id": { "type": "string", "format": "uuid" },
+    "device_id": { "type": "string", "format": "uuid", "description": "Device must reject if not its own id" },
+    "command_type": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+    "parameters": { "type": "object", "maxProperties": 32 },
+    "issued_at": { "type": "string", "format": "date-time" },
+    "expires_at": { "type": "string", "format": "date-time", "description": "Device must not execute after this time (allowing documented skew)" },
+    "expected_state_version": { "type": "integer", "minimum": 0 }
+  }
+}

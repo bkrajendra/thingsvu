@@ -1,0 +1,7 @@
+superpowers
+.assetsignore
+secrets
+*.md
+*.psd
+*.csv
+*.env

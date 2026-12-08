@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.thingsvu.com/device/device-event.v1.json",
+  "title": "Device event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "event_id", "event_time", "type"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "event_id": { "type": "string", "format": "uuid" },
+    "boot_id": { "type": "string", "minLength": 8, "maxLength": 36 },
+    "sequence_no": { "type": "integer", "minimum": 0 },
+    "event_time": { "type": "string", "format": "date-time" },
+    "type": {
+      "type": "string",
+      "pattern": "^[a-z]+(\\.[a-z_]+)*$",
+      "description": "e.g. boot, sleep, wake, local_alarm, ota.downloading, ota.installed, ota.failed"
+    },
+    "next_wake_at": { "type": "string", "format": "date-time", "description": "For type=sleep" },
+    "data": { "type": "object", "maxProperties": 32 }
+  }
+}

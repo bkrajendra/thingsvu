@@ -2,12 +2,9 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
 
-// ---- Configure these ----
-const char* WIFI_SSID     = "anshul";
-const char* WIFI_PASSWORD = "Rask@d802";
-const char* API_HOST      = "172.16.1.2";   // your PC's LAN IP, not "localhost"
-const uint16_t API_PORT   = 3000;
-const char* DEVICE_TOKEN  = "a8Rj289dpLesiLTADuWV4klzjQQYY0Fu";
+// Wi-Fi, API host/port and device token live in include/secrets.h (gitignored).
+// Copy include/secrets.example.h to include/secrets.h and fill in real values.
+#include "secrets.h"
 
 const unsigned long POST_INTERVAL_MS = 10000; // send every 10s
 unsigned long lastPostAt = 0;
