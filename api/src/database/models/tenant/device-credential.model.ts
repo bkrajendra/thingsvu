@@ -1,6 +1,7 @@
 import { DataTypes, Model, type Sequelize } from 'sequelize';
 
 export class DeviceCredential extends Model {
+  declare tenantId: string;
   declare id: string;
   declare deviceId: string;
   declare credentialType: 'access_token' | 'mqtt_basic';
@@ -11,6 +12,11 @@ export class DeviceCredential extends Model {
   static initModel(sequelize: Sequelize): typeof DeviceCredential {
     DeviceCredential.init(
       {
+        tenantId: {
+          type: DataTypes.UUID,
+          field: 'tenant_id',
+          allowNull: false,
+        },
         id: {
           type: DataTypes.UUID,
           primaryKey: true,
@@ -46,6 +52,7 @@ export class DeviceCredential extends Model {
       },
       {
         sequelize,
+        schema: 'app',
         tableName: 'device_credentials',
         underscored: true,
         timestamps: true,

@@ -33,7 +33,7 @@ export class ControlDeviceTokenIndex extends Model {
       },
       {
         sequelize,
-        schema: 'control',
+        schema: 'app',
         tableName: 'device_token_index',
         underscored: true,
         timestamps: true,

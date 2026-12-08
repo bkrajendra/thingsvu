@@ -30,6 +30,18 @@ export default tseslint.config(
       '@typescript-eslint/no-floating-promises': 'warn',
       '@typescript-eslint/no-unsafe-argument': 'warn',
       "prettier/prettier": ["error", { endOfLine: "auto" }],
+      // ADR-002: pooled tables + RLS. Schema switching is forbidden.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.property.name='schema']",
+          message: 'Model.schema() is forbidden (ADR-002). Use TenantDb / withTenantTransaction.',
+        },
+        {
+          selector: 'Literal[value=/search_path/i], TemplateElement[value.raw=/search_path/i]',
+          message: 'search_path switching is forbidden (ADR-002).',
+        },
+      ],
     },
   },
 );

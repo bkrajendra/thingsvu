@@ -16,8 +16,8 @@ This table is the single place to see progress. Per-task status lives in each fe
 
 | Feature | Phase | Status | Tasks done | Next task |
 |---|---|---|---|---|
-| [tenancy-rls-migration](tenancy-rls-migration/tasks.md) | 0 | In progress | 0 / 9 | T-1 DB roles |
-| [tenant-access-control](tenant-access-control/tasks.md) | 0 | Ready | 0 / 7 | T-1 (after RLS T-2) |
+| [tenancy-rls-migration](tenancy-rls-migration/tasks.md) | 0 | In progress | 6 / 9 | T-7 CI pipeline, T-8 drop old schemas on dev machines, T-9 benchmark |
+| [tenant-access-control](tenant-access-control/tasks.md) | 0 | Ready (unblocked) | 0 / 7 | T-1 identity and membership tables |
 | [device-provisioning](device-provisioning/spec.md) | 0 | Draft | n/a | Write design, plan, tasks |
 | [web-console](web-console/spec.md) | 0 to 3 | Draft, awaiting UI design spec | n/a | UI design spec |
 | [telemetry-ingestion](telemetry-ingestion/spec.md) | 1 | Draft | n/a | Confirm ADR-005, then design |
@@ -25,12 +25,13 @@ This table is the single place to see progress. Per-task status lives in each fe
 ### Cross-cutting backlog (no feature folder yet)
 | Item | Phase | Status |
 |---|---|---|
-| CI pipeline (lint, type check, unit + integration tests with Postgres service) | 0 | Todo |
+| CI pipeline (lint, type check, unit + integration tests with Postgres service); fix 22 pre-existing lint errors first | 0 | Todo |
 | Audit table and audit writer | 0 | Todo |
 | Structured JSON logs, `/metrics`, health probes | 0 | Todo |
 | WAL archiving off-box | 0 | Todo |
 | Purge leaked secrets from git history (needs owner approval for force-push) | 0 | Todo |
 | Re-issue demo device token | 0 | Todo (owner) |
 | Diagnose Cloudflare Workers build failure | 0 | Blocked on build log |
+| Decide ADR-013 (telemetry isolation via view) | 0 | Waiting on owner |
 
 Next to be specified (no folder yet): device state and commands, firmware OTA campaigns, rules and notifications, real-time gateway. Domain rules for them already exist in [`03-domain`](../03-domain/).

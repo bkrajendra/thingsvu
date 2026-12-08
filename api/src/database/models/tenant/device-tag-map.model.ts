@@ -1,12 +1,18 @@
 import { DataTypes, Model, type Sequelize } from 'sequelize';
 
 export class DeviceTagMap extends Model {
+  declare tenantId: string;
   declare deviceId: string;
   declare tagId: string;
 
   static initModel(sequelize: Sequelize): typeof DeviceTagMap {
     DeviceTagMap.init(
       {
+        tenantId: {
+          type: DataTypes.UUID,
+          field: 'tenant_id',
+          allowNull: false,
+        },
         deviceId: {
           type: DataTypes.UUID,
           field: 'device_id',
@@ -16,6 +22,7 @@ export class DeviceTagMap extends Model {
       },
       {
         sequelize,
+        schema: 'app',
         tableName: 'device_tag_map',
         underscored: true,
         timestamps: false,

@@ -24,7 +24,7 @@ export class ControlPlatformAdmin extends Model {
       },
       {
         sequelize,
-        schema: 'control',
+        schema: 'app',
         tableName: 'platform_admins',
         underscored: true,
         timestamps: true,

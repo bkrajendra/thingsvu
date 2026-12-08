@@ -2,7 +2,6 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 
 export interface TenantContextValue {
   tenantId: string;
-  schemaName: string;
   slug: string;
 }
 

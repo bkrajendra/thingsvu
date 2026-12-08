@@ -1,61 +1,60 @@
-import { Test } from '@nestjs/testing';
-import { Sequelize } from 'sequelize';
+import type { Sequelize } from 'sequelize';
 import { DevicesService } from './devices.service';
-import { Device } from '../database/models/tenant/device.model';
-import { DeviceProfile } from '../database/models/tenant/device-profile.model';
 import { TenantContext } from '../tenancy/tenant-context';
+import { appTestDb, createTestTenant } from '../testing/db';
 
 describe('DevicesService', () => {
   let sequelize: Sequelize;
   let service: DevicesService;
-  const schema = 'test_devices_schema';
+  let tenantA: string;
+  let tenantB: string;
 
   beforeAll(async () => {
-    sequelize = new Sequelize(
-      process.env.TEST_DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5432/iot_platform',
-      { logging: false },
-    );
-    await sequelize.query('CREATE EXTENSION IF NOT EXISTS pgcrypto');
-    await sequelize.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
-    await sequelize.query(`CREATE SCHEMA "${schema}"`);
-    await sequelize.query(`
-      CREATE TABLE "${schema}".device_profiles (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text NOT NULL,
-        transport text NOT NULL DEFAULT 'http', provision_type text NOT NULL DEFAULT 'access_token',
-        telemetry_keys jsonb NOT NULL DEFAULT '[]', default_attributes jsonb NOT NULL DEFAULT '{}',
-        created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
-      );
-      CREATE TABLE "${schema}".devices (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text NOT NULL,
-        device_profile_id uuid REFERENCES "${schema}".device_profiles(id),
-        label text, status text NOT NULL DEFAULT 'active', last_seen_at timestamptz, firmware_version text,
-        created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
-      );
-    `);
-    DeviceProfile.initModel(sequelize);
-    Device.initModel(sequelize);
-
-    const moduleRef = await Test.createTestingModule({ providers: [DevicesService] }).compile();
-    service = moduleRef.get(DevicesService);
+    const db = appTestDb();
+    sequelize = db.sequelize;
+    service = new DevicesService(db.tenantDb);
+    tenantA = await createTestTenant(sequelize);
+    tenantB = await createTestTenant(sequelize);
   });
 
-  afterAll(async () => {
-    await sequelize.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
-    await sequelize.close();
-  });
+  afterAll(() => sequelize.close());
 
-  it('creates a device scoped to the current tenant schema', async () => {
-    const device = await TenantContext.run(
-      { tenantId: 't1', schemaName: schema, slug: 'demo' },
-      () => service.create({ name: 'Sensor 1' }),
+  const asTenant = <T>(tenantId: string, fn: () => Promise<T>) =>
+    TenantContext.run({ tenantId, slug: 'test' }, fn);
+
+  it('creates a device for the current tenant and finds it again', async () => {
+    const device = await asTenant(tenantA, () =>
+      service.create({ name: 'Sensor 1' }),
     );
     expect(device.name).toBe('Sensor 1');
     expect(device.status).toBe('active');
+    expect(device.tenantId).toBe(tenantA);
 
-    const found = await TenantContext.run(
-      { tenantId: 't1', schemaName: schema, slug: 'demo' },
-      () => service.findOne(device.id),
-    );
+    const found = await asTenant(tenantA, () => service.findOne(device.id));
     expect(found.id).toBe(device.id);
+  });
+
+  it("does not expose one tenant's device to another tenant", async () => {
+    const device = await asTenant(tenantA, () =>
+      service.create({ name: 'Private' }),
+    );
+    await expect(
+      asTenant(tenantB, () => service.findOne(device.id)),
+    ).rejects.toThrow(/not found/);
+    const list = await asTenant(tenantB, () => service.findAll());
+    expect(list.map((d) => d.id)).not.toContain(device.id);
+    await expect(
+      asTenant(tenantB, () => service.remove(device.id)),
+    ).rejects.toThrow(/not found/);
+  });
+
+  it('removes a device', async () => {
+    const device = await asTenant(tenantA, () =>
+      service.create({ name: 'To delete' }),
+    );
+    await asTenant(tenantA, () => service.remove(device.id));
+    await expect(
+      asTenant(tenantA, () => service.findOne(device.id)),
+    ).rejects.toThrow(/not found/);
   });
 });

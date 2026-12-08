@@ -1,4 +1,10 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { ROLES_KEY } from './roles.decorator';
@@ -18,7 +24,10 @@ export class RolesGuard implements CanActivate {
     if (!req.session.user) throw new UnauthorizedException();
 
     const hasRole = req.session.user.roles.some((r) => required.includes(r));
-    if (!hasRole) throw new ForbiddenException(`Requires one of roles: ${required.join(', ')}`);
+    if (!hasRole)
+      throw new ForbiddenException(
+        `Requires one of roles: ${required.join(', ')}`,
+      );
     return true;
   }
 }

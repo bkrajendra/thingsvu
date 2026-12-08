@@ -2,7 +2,6 @@ import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { Roles } from '../common/roles.decorator';
 import { RolesGuard } from '../common/roles.guard';
 import { TenantGuard } from '../tenancy/tenant.guard';
-import { TenantContext } from '../tenancy/tenant-context';
 import { TelemetryRepository } from './telemetry.repository';
 
 @Controller({ path: 'telemetry', version: '1' })
@@ -13,10 +12,9 @@ export class TelemetryController {
 
   @Get('latest')
   latest(@Query('deviceIds') deviceIds: string, @Query('keys') keys?: string) {
-    const { schemaName } = TenantContext.getOrThrow();
     const deviceIdList = deviceIds.split(',').filter(Boolean);
     const keyList = keys ? keys.split(',').filter(Boolean) : undefined;
-    return this.repository.latest(schemaName, deviceIdList, keyList);
+    return this.repository.latest(deviceIdList, keyList);
   }
 
   @Get('series')
@@ -26,8 +24,7 @@ export class TelemetryController {
     @Query('from') from?: string,
     @Query('to') to?: string,
   ) {
-    const { schemaName } = TenantContext.getOrThrow();
-    return this.repository.series(schemaName, {
+    return this.repository.series({
       deviceId,
       key,
       from: from ? new Date(from) : new Date(Date.now() - 24 * 3600 * 1000),

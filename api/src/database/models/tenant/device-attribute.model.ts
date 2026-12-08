@@ -1,6 +1,7 @@
 import { DataTypes, Model, type Sequelize } from 'sequelize';
 
 export class DeviceAttribute extends Model {
+  declare tenantId: string;
   declare deviceId: string;
   declare scope: 'client' | 'server' | 'shared';
   declare key: string;
@@ -9,6 +10,11 @@ export class DeviceAttribute extends Model {
   static initModel(sequelize: Sequelize): typeof DeviceAttribute {
     DeviceAttribute.init(
       {
+        tenantId: {
+          type: DataTypes.UUID,
+          field: 'tenant_id',
+          allowNull: false,
+        },
         deviceId: {
           type: DataTypes.UUID,
           field: 'device_id',
@@ -20,6 +26,7 @@ export class DeviceAttribute extends Model {
       },
       {
         sequelize,
+        schema: 'app',
         tableName: 'device_attributes',
         underscored: true,
         timestamps: true,

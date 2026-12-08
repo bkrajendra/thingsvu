@@ -44,16 +44,23 @@ describe('KeycloakAdminService', () => {
     ).resolves.not.toThrow();
 
     const token = await service.getAdminToken();
-    const res = await fetch(`${config.adminBaseUrl}/admin/realms/${config.realm}/users/profile`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const profile = (await res.json()) as { attributes: Array<{ name: string }> };
+    const res = await fetch(
+      `${config.adminBaseUrl}/admin/realms/${config.realm}/users/profile`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+      },
+    );
+    const profile = (await res.json()) as {
+      attributes: Array<{ name: string }>;
+    };
     expect(profile.attributes.some((a) => a.name === 'tenant_id')).toBe(true);
   });
 
   it('setUserEnabled disables and re-enables a user without dropping other fields', async () => {
+    // Unique per run: Keycloak state persists between runs on a dev machine.
+    const email = `set-enabled-${Date.now()}@demo.test`;
     const created = await service.createUser({
-      email: 'set-enabled-spec@demo.test',
+      email,
       tenantId: 'spec-tenant-id',
       temporaryPassword: 'SpecPass123!',
     });
@@ -70,7 +77,7 @@ describe('KeycloakAdminService', () => {
       attributes?: Record<string, string[]>;
     };
     expect(disabledUser.enabled).toBe(false);
-    expect(disabledUser.email).toBe('set-enabled-spec@demo.test');
+    expect(disabledUser.email).toBe(email);
 
     await service.setUserEnabled(created.id, true);
     const enabledRes = await fetch(
@@ -90,7 +97,10 @@ describe('KeycloakAdminService', () => {
       `${config.adminBaseUrl}/admin/realms/${config.realm}/client-scopes`,
       { headers: { Authorization: `Bearer ${token}` } },
     );
-    const scopes = (await scopesRes.json()) as Array<{ id: string; name: string }>;
+    const scopes = (await scopesRes.json()) as Array<{
+      id: string;
+      name: string;
+    }>;
     const rolesScope = scopes.find((s) => s.name === 'roles')!;
     const mappersRes = await fetch(
       `${config.adminBaseUrl}/admin/realms/${config.realm}/client-scopes/${rolesScope.id}/protocol-mappers/models`,

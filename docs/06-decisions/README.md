@@ -18,3 +18,4 @@ Statuses: `Proposed` (open, recommendation recorded), `Accepted`, `Superseded`, 
 | [010](ADR-010-orm-sequelize.md) | Keep Sequelize as the ORM | Accepted | 2026-12-07 |
 | [011](ADR-011-observability-stack.md) | Observability: OpenTelemetry, Prometheus, Loki, Grafana, Alloy | Accepted | 2026-12-07 |
 | [012](ADR-012-hosting-and-edge.md) | Hosting: single VPS with k3s; Cloudflare Free as edge only | Accepted | 2026-12-07 |
+| [013](ADR-013-telemetry-isolation-view.md) | Telemetry hypertable isolated by a tenant-filtered view, not RLS | Proposed | 2026-12-08 |

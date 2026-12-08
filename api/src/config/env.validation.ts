@@ -13,6 +13,11 @@ export const envSchema = Joi.object({
   DB_USER: Joi.string().required(),
   DB_PASSWORD: Joi.string().required(),
   DB_NAME: Joi.string().required(),
+  // Script-only credentials; the running app never uses them.
+  DB_MIGRATOR_USER: Joi.string().optional(),
+  DB_MIGRATOR_PASSWORD: Joi.string().optional(),
+  DB_ADMIN_USER: Joi.string().optional(),
+  DB_ADMIN_PASSWORD: Joi.string().optional(),
 
   REDIS_HOST: Joi.string().required(),
   REDIS_PORT: Joi.number().port().default(6379),

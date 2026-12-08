@@ -1,4 +1,11 @@
-import { Body, Controller, HttpCode, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import type { Request } from 'express';
 import { DeviceTokenGuard, type DeviceAuthContext } from './device-token.guard';
 import { TelemetryPayloadDto } from './dto/telemetry-payload.dto';
@@ -11,7 +18,10 @@ export class IngestionController {
 
   @Post('telemetry')
   @HttpCode(204)
-  async telemetry(@Req() req: Request & { deviceAuth?: DeviceAuthContext }, @Body() dto: TelemetryPayloadDto): Promise<void> {
+  async telemetry(
+    @Req() req: Request & { deviceAuth?: DeviceAuthContext },
+    @Body() dto: TelemetryPayloadDto,
+  ): Promise<void> {
     await this.ingestionService.ingest(req.deviceAuth!, dto);
   }
 }

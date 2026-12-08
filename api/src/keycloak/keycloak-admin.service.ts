@@ -240,7 +240,10 @@ export class KeycloakAdminService {
         `Failed to list client scopes: ${scopesRes.status} ${await scopesRes.text()}`,
       );
     }
-    const scopes = (await scopesRes.json()) as Array<{ id: string; name: string }>;
+    const scopes = (await scopesRes.json()) as Array<{
+      id: string;
+      name: string;
+    }>;
     const rolesScope = scopes.find((s) => s.name === 'roles');
     if (!rolesScope) {
       throw new Error('Realm has no "roles" client scope');

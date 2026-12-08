@@ -1,6 +1,6 @@
 # Feature: Tenancy RLS migration
 
-Status: Ready · Phase: 0 · Source: spec v2.2 §8.3, §8.8 · Last reviewed: 2026-12-07
+Status: In progress · Phase: 0 · Source: spec v2.2 §8.3, §8.8 · Last reviewed: 2026-12-07
 
 ## Problem
 Phase 1.1 (`api/`) stores each tenant in a `tenant_{slug}` schema, switches with `Model.schema(schemaName)` and `"${schema}".table` SQL, runs a per-tenant migration loop and connects as the `postgres` superuser. This contradicts [ADR-002](../../06-decisions/ADR-002-tenant-isolation-pooled-rls.md). No new domain module may be built until it is migrated.

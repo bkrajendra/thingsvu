@@ -9,8 +9,3 @@ export function assertValidSlug(slug: string): void {
     );
   }
 }
-
-export function schemaNameForSlug(slug: string): string {
-  assertValidSlug(slug);
-  return `tenant_${slug}`;
-}

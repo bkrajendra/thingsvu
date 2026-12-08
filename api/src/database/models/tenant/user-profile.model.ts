@@ -1,6 +1,7 @@
 import { DataTypes, Model, type Sequelize } from 'sequelize';
 
 export class UserProfile extends Model {
+  declare tenantId: string;
   declare id: string;
   declare keycloakSub: string;
   declare email: string;
@@ -11,6 +12,11 @@ export class UserProfile extends Model {
   static initModel(sequelize: Sequelize): typeof UserProfile {
     UserProfile.init(
       {
+        tenantId: {
+          type: DataTypes.UUID,
+          field: 'tenant_id',
+          allowNull: false,
+        },
         id: {
           type: DataTypes.UUID,
           primaryKey: true,
@@ -41,6 +47,7 @@ export class UserProfile extends Model {
       },
       {
         sequelize,
+        schema: 'app',
         tableName: 'user_profiles',
         underscored: true,
         timestamps: true,

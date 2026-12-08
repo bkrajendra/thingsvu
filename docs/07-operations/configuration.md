@@ -13,7 +13,9 @@ Status: Current + target · Last reviewed: 2026-12-07
 |---|---|---|
 | `NODE_ENV`, `PORT` | Runtime mode and port | No |
 | `APP_BASE_URL`, `WEB_BASE_URL` | Public URLs; tenant host in dev | No |
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | PostgreSQL. After tenancy-rls-migration `DB_USER` is `thingsvu_app` | Password |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | PostgreSQL runtime role `thingsvu_app` | Password |
+| `DB_MIGRATOR_USER`, `DB_MIGRATOR_PASSWORD` | Migration role, `migrate` script / Job only | Password |
+| `DB_ADMIN_USER`, `DB_ADMIN_PASSWORD` | Superuser, `db:bootstrap` only; never in the app's runtime Secret | Password |
 | `REDIS_HOST`, `REDIS_PORT` | Sessions and caches | No |
 | `SESSION_SECRET`, `SESSION_COOKIE_NAME`, `SESSION_TTL_SECONDS` | BFF session cookie | Secret |
 | `KEYCLOAK_REALM`, `KEYCLOAK_ISSUER`, `KEYCLOAK_CLIENT_ID`, `KEYCLOAK_CLIENT_SECRET` | OIDC client | Client secret |
@@ -23,7 +25,6 @@ Status: Current + target · Last reviewed: 2026-12-07
 ## Planned variables
 | Variable | Feature |
 |---|---|
-| `DB_MIGRATOR_USER`, `DB_MIGRATOR_PASSWORD` | tenancy-rls-migration (migration Job only) |
 | `TRUSTED_PROXY_CIDRS`, `PLATFORM_API_HOSTS` | tenant-access-control |
 | `NATS_URL`, `NATS_CREDS_FILE` | telemetry-ingestion |
 | `MQTT_URL`, `MQTT_CLIENT_CERT`, `MQTT_CLIENT_KEY`, `MQTT_CA` | telemetry-ingestion, device-provisioning |

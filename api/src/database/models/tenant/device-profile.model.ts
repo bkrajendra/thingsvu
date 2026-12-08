@@ -1,6 +1,7 @@
 import { DataTypes, Model, type Sequelize } from 'sequelize';
 
 export class DeviceProfile extends Model {
+  declare tenantId: string;
   declare id: string;
   declare name: string;
   declare transport: 'mqtt' | 'http' | 'default';
@@ -11,6 +12,11 @@ export class DeviceProfile extends Model {
   static initModel(sequelize: Sequelize): typeof DeviceProfile {
     DeviceProfile.init(
       {
+        tenantId: {
+          type: DataTypes.UUID,
+          field: 'tenant_id',
+          allowNull: false,
+        },
         id: {
           type: DataTypes.UUID,
           primaryKey: true,
@@ -43,6 +49,7 @@ export class DeviceProfile extends Model {
       },
       {
         sequelize,
+        schema: 'app',
         tableName: 'device_profiles',
         underscored: true,
         timestamps: true,

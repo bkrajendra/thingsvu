@@ -1,4 +1,9 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import type { Request } from 'express';
 import { TenantContext } from './tenant-context';
 
@@ -15,7 +20,9 @@ export class TenantGuard implements CanActivate {
       throw new ForbiddenException('Not authenticated');
     }
     if (req.session.user.tenantId !== tenant.tenantId) {
-      throw new ForbiddenException('Resolved tenant does not match your session');
+      throw new ForbiddenException(
+        'Resolved tenant does not match your session',
+      );
     }
     return true;
   }

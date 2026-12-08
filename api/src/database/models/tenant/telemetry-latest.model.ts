@@ -1,6 +1,7 @@
 import { DataTypes, Model, type Sequelize } from 'sequelize';
 
 export class TelemetryLatest extends Model {
+  declare tenantId: string;
   declare deviceId: string;
   declare key: string;
   declare ts: Date;
@@ -12,6 +13,11 @@ export class TelemetryLatest extends Model {
   static initModel(sequelize: Sequelize): typeof TelemetryLatest {
     TelemetryLatest.init(
       {
+        tenantId: {
+          type: DataTypes.UUID,
+          field: 'tenant_id',
+          allowNull: false,
+        },
         deviceId: {
           type: DataTypes.UUID,
           field: 'device_id',
@@ -38,6 +44,7 @@ export class TelemetryLatest extends Model {
       },
       {
         sequelize,
+        schema: 'app',
         tableName: 'telemetry_latest',
         underscored: true,
         timestamps: false,

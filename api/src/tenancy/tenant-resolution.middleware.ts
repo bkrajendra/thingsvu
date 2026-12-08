@@ -1,4 +1,9 @@
-import { Inject, Injectable, NestMiddleware, NotFoundException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  NestMiddleware,
+  NotFoundException,
+} from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import type Redis from 'ioredis';
 import { REDIS_CLIENT } from '../redis/redis.module';
@@ -7,7 +12,6 @@ import { TenantContext } from './tenant-context';
 
 interface CachedTenant {
   id: string;
-  schemaName: string;
   status: string;
 }
 
@@ -30,7 +34,7 @@ export class TenantResolutionMiddleware implements NestMiddleware {
       throw new NotFoundException(`Tenant "${slug}" is not active`);
     }
 
-    TenantContext.run({ tenantId: tenant.id, schemaName: tenant.schemaName, slug }, () => next());
+    TenantContext.run({ tenantId: tenant.id, slug }, () => next());
   }
 
   private async lookupTenant(slug: string): Promise<CachedTenant | null> {
@@ -41,7 +45,7 @@ export class TenantResolutionMiddleware implements NestMiddleware {
     const record = await ControlTenant.findOne({ where: { slug } });
     if (!record) return null;
 
-    const value: CachedTenant = { id: record.id, schemaName: record.schemaName, status: record.status };
+    const value: CachedTenant = { id: record.id, status: record.status };
     await this.redis.set(cacheKey, JSON.stringify(value), 'EX', 60);
     return value;
   }

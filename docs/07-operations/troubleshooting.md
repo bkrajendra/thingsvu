@@ -16,8 +16,14 @@ Two Keycloak behaviours, both handled by `keycloak:bootstrap`:
 2. The built-in roles mapper puts `realm_access.roles` only in the access token; the BFF reads the ID token.
 Re-run `keycloak:bootstrap` after manual edits in the admin console. This whole path goes away with tenant-access-control.
 
-### Tests fail with duplicate key on an unknown slug
-An interrupted test run left rows or schemas behind. Check `SELECT slug, schema_name FROM control.tenants;` and drop leftovers. Goes away with tenancy-rls-migration.
+### "ERR_PNPM_BROKEN_LOCKFILE ... found more" on install
+The lockfile is written by pnpm 11 (two YAML documents). Install pnpm 11: `npm i -g pnpm@11`.
+
+### A query returns no rows, or an update silently changes nothing
+The query ran outside `TenantDb.run` / `withTenantTransaction`, or without `{ transaction }`. With no tenant set, RLS returns nothing and blocks writes by design. Also check that a model loaded inside one transaction is not saved after it closed.
+
+### "new row violates row-level security policy" or "violates check option for view telemetry"
+The row's `tenant_id` differs from the transaction's tenant. Take `tenantId` from the callback argument, never from the request.
 
 ### Many test timeouts that pass on rerun
 Too many parallel Jest workers for the local Postgres. Run `npx jest --runInBand` from `api/`.

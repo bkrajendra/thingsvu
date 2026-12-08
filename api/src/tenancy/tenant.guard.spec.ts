@@ -2,9 +2,13 @@ import { ForbiddenException, type ExecutionContext } from '@nestjs/common';
 import { TenantGuard } from './tenant.guard';
 import { TenantContext } from './tenant-context';
 
-function contextWithSession(sessionUser?: { tenantId: string }): ExecutionContext {
+function contextWithSession(sessionUser?: {
+  tenantId: string;
+}): ExecutionContext {
   const req = { session: { user: sessionUser } };
-  return { switchToHttp: () => ({ getRequest: () => req }) } as unknown as ExecutionContext;
+  return {
+    switchToHttp: () => ({ getRequest: () => req }),
+  } as unknown as ExecutionContext;
 }
 
 describe('TenantGuard', () => {
@@ -12,7 +16,7 @@ describe('TenantGuard', () => {
 
   it('allows the request when the session tenantId matches the resolved tenant', () => {
     const ctx = contextWithSession({ tenantId: 'tenant-1' });
-    TenantContext.run({ tenantId: 'tenant-1', schemaName: 'tenant_demo', slug: 'demo' }, () => {
+    TenantContext.run({ tenantId: 'tenant-1', slug: 'demo' }, () => {
       expect(guard.canActivate(ctx)).toBe(true);
     });
   });
@@ -24,14 +28,14 @@ describe('TenantGuard', () => {
 
   it('rejects when there is no authenticated session', () => {
     const ctx = contextWithSession(undefined);
-    TenantContext.run({ tenantId: 'tenant-1', schemaName: 'tenant_demo', slug: 'demo' }, () => {
+    TenantContext.run({ tenantId: 'tenant-1', slug: 'demo' }, () => {
       expect(() => guard.canActivate(ctx)).toThrow(ForbiddenException);
     });
   });
 
   it('rejects when the session tenantId does not match the resolved tenant', () => {
     const ctx = contextWithSession({ tenantId: 'tenant-OTHER' });
-    TenantContext.run({ tenantId: 'tenant-1', schemaName: 'tenant_demo', slug: 'demo' }, () => {
+    TenantContext.run({ tenantId: 'tenant-1', slug: 'demo' }, () => {
       expect(() => guard.canActivate(ctx)).toThrow(ForbiddenException);
     });
   });

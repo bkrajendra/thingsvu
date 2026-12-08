@@ -4,7 +4,6 @@ export class ControlTenant extends Model {
   declare id: string;
   declare slug: string;
   declare name: string;
-  declare schemaName: string;
   declare status: 'provisioning' | 'active' | 'suspended';
   declare keycloakGroupId: string | null;
   declare readonly createdAt: Date;
@@ -20,16 +19,10 @@ export class ControlTenant extends Model {
         },
         slug: { type: DataTypes.STRING, unique: true, allowNull: false },
         name: { type: DataTypes.STRING, allowNull: false },
-        schemaName: {
-          type: DataTypes.STRING,
-          field: 'schema_name',
-          unique: true,
-          allowNull: false,
-        },
         status: {
           type: DataTypes.STRING,
           allowNull: false,
-          defaultValue: 'provisioning',
+          defaultValue: 'active',
         },
         keycloakGroupId: {
           type: DataTypes.STRING,
@@ -39,7 +32,7 @@ export class ControlTenant extends Model {
       },
       {
         sequelize,
-        schema: 'control',
+        schema: 'app',
         tableName: 'tenants',
         underscored: true,
         timestamps: true,

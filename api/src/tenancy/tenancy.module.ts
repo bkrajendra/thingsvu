@@ -7,7 +7,11 @@ import { TenantGuard } from './tenant.guard';
 
 @Module({
   imports: [DatabaseModule, RedisModule],
-  providers: [TenantProvisioningService, TenantResolutionMiddleware, TenantGuard],
+  providers: [
+    TenantProvisioningService,
+    TenantResolutionMiddleware,
+    TenantGuard,
+  ],
   exports: [TenantProvisioningService, TenantResolutionMiddleware, TenantGuard],
 })
 export class TenancyModule {}

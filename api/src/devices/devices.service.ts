@@ -1,35 +1,49 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import type { Transaction } from 'sequelize';
 import { Device } from '../database/models/tenant/device.model';
-import { TenantContext } from '../tenancy/tenant-context';
+import { TenantDb } from '../database/tenant-db.service';
 import type { CreateDeviceDto } from './dto/create-device.dto';
 
 @Injectable()
 export class DevicesService {
-  scopedModel() {
-    return Device.schema(TenantContext.getOrThrow().schemaName);
+  constructor(private readonly db: TenantDb) {}
+
+  create(dto: CreateDeviceDto): Promise<Device> {
+    return this.db.run((transaction, tenantId) =>
+      Device.create(
+        {
+          tenantId,
+          name: dto.name,
+          deviceProfileId: dto.deviceProfileId ?? null,
+          label: dto.label ?? null,
+          status: 'active',
+        },
+        { transaction },
+      ),
+    );
   }
 
-  create(dto: CreateDeviceDto) {
-    return this.scopedModel().create({
-      name: dto.name,
-      deviceProfileId: dto.deviceProfileId ?? null,
-      label: dto.label ?? null,
-      status: 'active',
-    });
+  findAll(): Promise<Device[]> {
+    return this.db.run((transaction) =>
+      Device.findAll({ order: [['createdAt', 'ASC']], transaction }),
+    );
   }
 
-  findAll() {
-    return this.scopedModel().findAll({ order: [['createdAt', 'ASC']] });
+  findOne(id: string): Promise<Device> {
+    return this.db.run((transaction) => this.findOneIn(id, transaction));
   }
 
-  async findOne(id: string): Promise<Device> {
-    const device = await this.scopedModel().findByPk(id);
+  /** For callers already inside a tenant transaction. */
+  async findOneIn(id: string, transaction: Transaction): Promise<Device> {
+    const device = await Device.findByPk(id, { transaction });
     if (!device) throw new NotFoundException(`Device ${id} not found`);
-    return device as Device;
+    return device;
   }
 
-  async remove(id: string): Promise<void> {
-    const device = await this.findOne(id);
-    await device.destroy();
+  remove(id: string): Promise<void> {
+    return this.db.run(async (transaction) => {
+      const device = await this.findOneIn(id, transaction);
+      await device.destroy({ transaction });
+    });
   }
 }

@@ -1,8 +1,8 @@
 # Local development
 
-Status: Current for Phase 1.1 code · Last reviewed: 2026-12-07
+Status: Current (pooled PostgreSQL + RLS since 2026-12-08) · Last reviewed: 2026-12-07
 
-This describes the code as it exists today (`api/`, Angular `web/`, schema-per-tenant). Steps marked **changes with** a feature will be rewritten when that feature lands.
+This describes the code as it exists today (`api/`, Angular `web/`, pooled tables with RLS). Steps marked **changes with** a feature will be rewritten when that feature lands.
 
 ## Prerequisites
 - Node.js 22+, pnpm 9+ (`corepack enable`)
@@ -26,10 +26,23 @@ cp api/.env.example api/.env                                # then set KEYCLOAK_
 
 ## Database and seed
 ```bash
-pnpm --filter api run migrate:control     # changes with tenancy-rls-migration (single `migrate`)
+pnpm --filter api run db:bootstrap        # once: roles thingsvu_app / thingsvu_migrator, extensions, schema app (needs DB_ADMIN_*)
+pnpm --filter api run migrate             # as thingsvu_migrator; run after every pull that adds a migration
 pnpm --filter api run keycloak:bootstrap  # changes with tenant-access-control (no tenant_id mapper)
 pnpm --filter api run seed:demo           # prints a demo device token once; demo admin user
 ```
+
+The API connects as `thingsvu_app` (`NOSUPERUSER`, `NOBYPASSRLS`). Never point `DB_USER` at `postgres`.
+
+### Upgrading a machine that ran Phase 1.1 (schema-per-tenant)
+Phase 1.1 data was demo data only, so it is re-seeded, not copied.
+```bash
+docker exec iot-postgres pg_dump -U postgres -d iot_platform -Fc -f /tmp/pre-rls.dump   # keep 30 days
+docker exec iot-postgres psql -U postgres -d iot_platform -c "DO \$\$ DECLARE s text; BEGIN FOR s IN SELECT nspname FROM pg_namespace WHERE nspname LIKE 'tenant\_%' OR nspname = 'control' LOOP EXECUTE format('DROP SCHEMA %I CASCADE', s); END LOOP; END \$\$;"
+cp api/.env.example api/.env   # new DB_* variables; re-add KEYCLOAK_CLIENT_SECRET
+pnpm --filter api run db:bootstrap && pnpm --filter api run migrate && pnpm --filter api run seed:demo
+```
+Demo users already in Keycloak are reused by the seed; the demo device token is reissued.
 
 ## Run
 ```bash
@@ -49,7 +62,9 @@ curl -X POST http://demo.localhost:3000/api/v1/device/telemetry \
 pnpm --filter api test
 pnpm --filter api run test:e2e
 ```
-Backend tests hit real Postgres, Redis and Keycloak; keep the containers running. Use `npx jest --runInBand` from `api/` if many tests time out on a small machine.
+Backend tests hit real Postgres, Redis and Keycloak; keep the containers running. Jest's global setup recreates a separate `thingsvu_test` database from `db:bootstrap` + migrations, then tests connect as `thingsvu_app`, so they run against the real RLS policies. Overrides: `TEST_DB_ADMIN_USER`, `TEST_DB_ADMIN_PASSWORD`, `TEST_DB_NAME`. Use `npx jest --runInBand` from `api/` if many tests time out on a small machine.
+
+The repo pins pnpm 11 (`devEngines`); the lockfile is not readable by pnpm 10.
 
 ## Device firmware bring-up
 `device/DeviceESPS3` reads Wi-Fi and token values from `include/secrets.h`, which is gitignored. Copy `include/secrets.example.h` to `include/secrets.h` and fill it locally. Never commit it.

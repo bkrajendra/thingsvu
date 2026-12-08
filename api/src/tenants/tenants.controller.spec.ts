@@ -21,7 +21,12 @@ describe('TenantsController', () => {
   });
 
   it('delegates creation to the service', async () => {
-    service.create.mockResolvedValue({ id: 't1', slug: 'acme', name: 'Acme', schemaName: 'tenant_acme', status: 'active' });
+    service.create.mockResolvedValue({
+      id: 't1',
+      slug: 'acme',
+      name: 'Acme',
+      status: 'active',
+    });
     const result = await controller.create({ slug: 'acme', name: 'Acme' });
     expect(service.create).toHaveBeenCalledWith({ slug: 'acme', name: 'Acme' });
     expect(result.slug).toBe('acme');

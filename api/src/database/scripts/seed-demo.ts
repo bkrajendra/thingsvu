@@ -9,6 +9,7 @@ import { DeviceCredentialsService } from '../../devices/device-credentials.servi
 import { ControlTenant } from '../models/control/tenant.model';
 import { UserProfile } from '../models/tenant/user-profile.model';
 import { Device } from '../models/tenant/device.model';
+import { TenantDb } from '../tenant-db.service';
 
 const DEMO_SLUG = 'demo';
 const DEMO_ADMIN_EMAIL = 'admin@demo.test';
@@ -22,6 +23,7 @@ async function main() {
   const keycloakAdmin = app.get(KeycloakAdminService);
   const devicesService = app.get(DevicesService);
   const credentialsService = app.get(DeviceCredentialsService);
+  const tenantDb = app.get(TenantDb);
 
   let tenant = await ControlTenant.findOne({ where: { slug: DEMO_SLUG } });
   if (!tenant) {
@@ -32,15 +34,17 @@ async function main() {
     tenant = await ControlTenant.findByPk(provisioned.id);
   }
   if (!tenant) throw new Error('Failed to provision or find the demo tenant');
-  console.log(`Tenant ready: ${tenant.slug} (${tenant.schemaName})`);
+  console.log(`Tenant ready: ${tenant.slug} (${tenant.id})`);
 
   await TenantContext.run(
-    { tenantId: tenant.id, schemaName: tenant.schemaName, slug: tenant.slug },
+    { tenantId: tenant.id, slug: tenant.slug },
     async () => {
-      const ScopedUserProfile = UserProfile.schema(tenant.schemaName);
-      let profile = await ScopedUserProfile.findOne({
-        where: { email: DEMO_ADMIN_EMAIL },
-      });
+      let profile = await tenantDb.run((transaction) =>
+        UserProfile.findOne({
+          where: { email: DEMO_ADMIN_EMAIL },
+          transaction,
+        }),
+      );
       if (!profile) {
         const kcUser = await keycloakAdmin.createUser({
           email: DEMO_ADMIN_EMAIL,
@@ -48,13 +52,19 @@ async function main() {
           temporaryPassword: DEMO_ADMIN_PASSWORD,
         });
         await keycloakAdmin.assignRealmRole(kcUser.id, 'tenant_admin');
-        profile = await ScopedUserProfile.create({
-          keycloakSub: kcUser.id,
-          email: DEMO_ADMIN_EMAIL,
-          displayName: 'Demo Admin',
-          role: 'tenant_admin',
-          status: 'active',
-        });
+        profile = await tenantDb.run((transaction, tenantId) =>
+          UserProfile.create(
+            {
+              tenantId,
+              keycloakSub: kcUser.id,
+              email: DEMO_ADMIN_EMAIL,
+              displayName: 'Demo Admin',
+              role: 'tenant_admin',
+              status: 'active',
+            },
+            { transaction },
+          ),
+        );
         console.log(
           `Created demo tenant_admin: ${DEMO_ADMIN_EMAIL} / ${DEMO_ADMIN_PASSWORD} (temporary — Keycloak will prompt a change on first login)`,
         );
@@ -62,10 +72,9 @@ async function main() {
         console.log(`Demo tenant_admin already exists: ${DEMO_ADMIN_EMAIL}`);
       }
 
-      const ScopedDevice = Device.schema(tenant.schemaName);
-      let device = await ScopedDevice.findOne({
-        where: { name: DEMO_DEVICE_NAME },
-      });
+      let device = await tenantDb.run((transaction) =>
+        Device.findOne({ where: { name: DEMO_DEVICE_NAME }, transaction }),
+      );
       if (!device) {
         device = await devicesService.create({ name: DEMO_DEVICE_NAME });
         console.log(`Created demo device: ${device.id}`);
