@@ -7,13 +7,14 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Roles } from '../common/roles.decorator';
+import { ADMIN_ROLES } from '../common/roles';
 import { RolesGuard } from '../common/roles.guard';
-import { TenantGuard } from '../tenancy/tenant.guard';
+import { TenantMemberGuard } from '../tenancy/tenant-member.guard';
 import { DeviceCredentialsService } from './device-credentials.service';
 
 @Controller({ path: 'devices/:deviceId/credentials', version: '1' })
-@UseGuards(TenantGuard, RolesGuard)
-@Roles('tenant_admin')
+@UseGuards(TenantMemberGuard, RolesGuard)
+@Roles(...ADMIN_ROLES)
 export class DeviceCredentialsController {
   constructor(private readonly service: DeviceCredentialsService) {}
 

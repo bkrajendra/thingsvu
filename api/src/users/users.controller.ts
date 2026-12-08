@@ -9,15 +9,16 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Roles } from '../common/roles.decorator';
+import { ADMIN_ROLES } from '../common/roles';
 import { RolesGuard } from '../common/roles.guard';
-import { TenantGuard } from '../tenancy/tenant.guard';
+import { TenantMemberGuard } from '../tenancy/tenant-member.guard';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UsersService } from './users.service';
 
 @Controller({ path: 'users', version: '1' })
-@UseGuards(TenantGuard, RolesGuard)
-@Roles('tenant_admin')
+@UseGuards(TenantMemberGuard, RolesGuard)
+@Roles(...ADMIN_ROLES)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 

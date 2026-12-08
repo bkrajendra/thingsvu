@@ -151,7 +151,11 @@ export class KeycloakAdminService {
     return clients[0].id;
   }
 
-  async ensureUserAttributeMapper(): Promise<void> {
+  /**
+   * tenant-access-control: tenant access comes from app memberships, so the
+   * Phase 1.1 tenant_id claim mapper is removed. Idempotent.
+   */
+  async removeTenantIdMapper(): Promise<boolean> {
     const clientInternalId = await this.getClientInternalId();
     const res = await this.adminFetch(
       `/clients/${clientInternalId}/protocol-mappers/models`,
@@ -161,71 +165,19 @@ export class KeycloakAdminService {
         `Failed to list protocol mappers for client ${this.config.clientId}: ${res.status} ${await res.text()}`,
       );
     }
-    const mappers = (await res.json()) as Array<{ name: string }>;
-    if (mappers.some((m) => m.name === 'tenant_id')) return;
-
-    const created = await this.adminFetch(
-      `/clients/${clientInternalId}/protocol-mappers/models`,
-      {
-        method: 'POST',
-        body: JSON.stringify({
-          name: 'tenant_id',
-          protocol: 'openid-connect',
-          protocolMapper: 'oidc-usermodel-attribute-mapper',
-          config: {
-            'user.attribute': 'tenant_id',
-            'claim.name': 'tenant_id',
-            'jsonType.label': 'String',
-            'id.token.claim': 'true',
-            'access.token.claim': 'true',
-            'userinfo.token.claim': 'true',
-          },
-        }),
-      },
+    const mappers = (await res.json()) as Array<{ id: string; name: string }>;
+    const mapper = mappers.find((m) => m.name === 'tenant_id');
+    if (!mapper) return false;
+    const del = await this.adminFetch(
+      `/clients/${clientInternalId}/protocol-mappers/models/${mapper.id}`,
+      { method: 'DELETE' },
     );
-    if (!created.ok) {
+    if (!del.ok) {
       throw new Error(
-        `Failed to create tenant_id mapper: ${created.status} ${await created.text()}`,
+        `Failed to delete tenant_id mapper: ${del.status} ${await del.text()}`,
       );
     }
-  }
-
-  // Keycloak's declarative "User Profile" feature only persists attributes it
-  // knows about; by default that's username/email/firstName/lastName. Any
-  // other attribute set via the admin API (like our tenant_id) is silently
-  // dropped -- no error, the write just doesn't stick -- unless it's
-  // explicitly declared here. Admin-only view/edit: this is an internal
-  // routing attribute, not something end users should see or change via the
-  // Keycloak account console.
-  async ensureTenantIdUserProfileAttribute(): Promise<void> {
-    const res = await this.adminFetch('/users/profile');
-    if (!res.ok) {
-      throw new Error(
-        `Failed to fetch user profile config: ${res.status} ${await res.text()}`,
-      );
-    }
-    const profile = (await res.json()) as {
-      attributes: Array<{ name: string }>;
-      [key: string]: unknown;
-    };
-    if (profile.attributes.some((a) => a.name === 'tenant_id')) return;
-
-    profile.attributes.push({
-      name: 'tenant_id',
-      displayName: 'Tenant ID',
-      permissions: { view: ['admin'], edit: ['admin'] },
-      multivalued: false,
-    } as unknown as { name: string });
-
-    const updated = await this.adminFetch('/users/profile', {
-      method: 'PUT',
-      body: JSON.stringify(profile),
-    });
-    if (!updated.ok) {
-      throw new Error(
-        `Failed to declare tenant_id in user profile: ${updated.status} ${await updated.text()}`,
-      );
-    }
+    return true;
   }
 
   // The realm's built-in "roles" client scope maps realm_access.roles into
@@ -287,19 +239,38 @@ export class KeycloakAdminService {
     }
   }
 
+  async findUserByEmail(email: string): Promise<{ id: string } | null> {
+    const res = await this.adminFetch(
+      `/users?email=${encodeURIComponent(email)}&exact=true`,
+    );
+    if (!res.ok) {
+      throw new Error(
+        `Failed to look up user ${email}: ${res.status} ${await res.text()}`,
+      );
+    }
+    const users = (await res.json()) as Array<{ id: string }>;
+    return users[0] ? { id: users[0].id } : null;
+  }
+
   async createUser(input: {
     email: string;
-    tenantId: string;
     temporaryPassword: string;
+    displayName?: string | null;
   }): Promise<{ id: string }> {
+    // Keycloak's default user profile requires first and last name; without
+    // them the first login stops at a VERIFY_PROFILE prompt.
+    const [firstName, ...rest] = (
+      input.displayName?.trim() || input.email.split('@')[0]
+    ).split(/\s+/);
     const created = await this.adminFetch('/users', {
       method: 'POST',
       body: JSON.stringify({
         username: input.email,
         email: input.email,
+        firstName,
+        lastName: rest.join(' ') || firstName,
         enabled: true,
         emailVerified: true,
-        attributes: { tenant_id: [input.tenantId] },
         credentials: [
           { type: 'password', value: input.temporaryPassword, temporary: true },
         ],

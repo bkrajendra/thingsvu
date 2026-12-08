@@ -1,12 +1,13 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { Roles } from '../common/roles.decorator';
+import { READ_ROLES } from '../common/roles';
 import { RolesGuard } from '../common/roles.guard';
-import { TenantGuard } from '../tenancy/tenant.guard';
+import { TenantMemberGuard } from '../tenancy/tenant-member.guard';
 import { TelemetryRepository } from './telemetry.repository';
 
 @Controller({ path: 'telemetry', version: '1' })
-@UseGuards(TenantGuard, RolesGuard)
-@Roles('tenant_admin', 'tenant_user')
+@UseGuards(TenantMemberGuard, RolesGuard)
+@Roles(...READ_ROLES)
 export class TelemetryController {
   constructor(private readonly repository: TelemetryRepository) {}
 

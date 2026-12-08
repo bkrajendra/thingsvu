@@ -10,19 +10,16 @@ async function main() {
     clientId: process.env.KEYCLOAK_CLIENT_ID!,
   });
 
-  for (const role of ['platform_admin', 'tenant_admin', 'tenant_user']) {
+  // Realm roles are for platform staff only. Tenant roles live in app
+  // memberships (tenant-access-control).
+  for (const role of ['platform_admin']) {
     await service.ensureRealmRole(role);
     console.log(`role ensured: ${role}`);
   }
 
-  await service.ensureUserAttributeMapper();
-  console.log(
-    'tenant_id protocol mapper ensured on client',
-    process.env.KEYCLOAK_CLIENT_ID,
-  );
-
-  await service.ensureTenantIdUserProfileAttribute();
-  console.log('tenant_id declared as a valid user profile attribute');
+  if (await service.removeTenantIdMapper()) {
+    console.log('removed legacy tenant_id protocol mapper');
+  }
 
   await service.ensureRealmRolesInIdToken();
   console.log('realm roles included in the ID token');

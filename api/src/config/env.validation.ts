@@ -35,6 +35,15 @@ export const envSchema = Joi.object({
   KEYCLOAK_ADMIN_PASSWORD: Joi.string().required(),
 
   DEVICE_TOKEN_HASH_SECRET: Joi.string().min(8).required(),
+
+  // tenant-access-control
+  // New tenants get <slug>.<TENANT_BASE_DOMAIN> as their primary domain.
+  TENANT_BASE_DOMAIN: Joi.string().hostname().default('localhost'),
+  // Shared API hosts where the tenant is chosen by X-Tenant-Slug (comma list).
+  PLATFORM_API_HOSTS: Joi.string().allow('').default(''),
+  // Express "trust proxy": peers allowed to set X-Forwarded-* (comma list of
+  // IPs/CIDRs or presets like loopback, uniquelocal). Empty = trust nobody.
+  TRUSTED_PROXIES: Joi.string().allow('').default(''),
 }).unknown(true);
 
 export type EnvShape = Record<string, string | undefined>;

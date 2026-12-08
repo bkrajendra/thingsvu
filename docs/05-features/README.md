@@ -17,7 +17,7 @@ This table is the single place to see progress. Per-task status lives in each fe
 | Feature | Phase | Status | Tasks done | Next task |
 |---|---|---|---|---|
 | [tenancy-rls-migration](tenancy-rls-migration/tasks.md) | 0 | In progress | 6 / 9 | T-7 CI pipeline, T-8 drop old schemas on dev machines, T-9 benchmark |
-| [tenant-access-control](tenant-access-control/tasks.md) | 0 | Ready (unblocked) | 0 / 7 | T-1 identity and membership tables |
+| [tenant-access-control](tenant-access-control/tasks.md) | 0 | Done | 7 / 7 | Membership audit events wait on the audit writer |
 | [device-provisioning](device-provisioning/spec.md) | 0 | Draft | n/a | Write design, plan, tasks |
 | [web-console](web-console/spec.md) | 0 to 3 | Draft, awaiting UI design spec | n/a | UI design spec |
 | [telemetry-ingestion](telemetry-ingestion/spec.md) | 1 | Draft | n/a | Confirm ADR-005, then design |

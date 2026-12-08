@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Last reviewed: 2026-12-07. Add an entry whenever an issue takes more than 30 minutes to diagnose.
+Last reviewed: 2026-12-08. Add an entry whenever an issue takes more than 30 minutes to diagnose.
 
 ## Dev environment (Phase 1.1)
 
@@ -10,11 +10,17 @@ Last reviewed: 2026-12-07. Add an entry whenever an issue takes more than 30 min
 ### `*.localhost` does not resolve on Windows outside the browser
 Browsers resolve `*.localhost` to 127.0.0.1; the OS resolver may not. Node scripts and `curl` fail with `ENOTFOUND`. Use `curl --resolve demo.localhost:3000:127.0.0.1 ...` or add `127.0.0.1 demo.localhost` to the hosts file. The Angular dev server binds to `localhost` and allows the host via `allowedHosts`.
 
-### Logged-in user has empty `tenantId` or `roles` in `/api/v1/auth/me`
-Two Keycloak behaviours, both handled by `keycloak:bootstrap`:
-1. User Profile drops undeclared attributes silently (`PUT` returns 204 but `tenant_id` is discarded).
-2. The built-in roles mapper puts `realm_access.roles` only in the access token; the BFF reads the ID token.
-Re-run `keycloak:bootstrap` after manual edits in the admin console. This whole path goes away with tenant-access-control.
+### 404 on every tenant route
+The request host has no row in `app.tenant_domains` (exact match, lowercase, no port). Seed or add the domain; for a shared API host, list it in `PLATFORM_API_HOSTS` and send `X-Tenant-Slug`. Domain lookups are cached in Redis for 60 s.
+
+### 403 after login, or `/api/v1/me/memberships` is empty
+The user has no active membership in the tenant of that host. Tenant access comes only from `app.tenant_memberships`, never from Keycloak attributes. Role or status changes apply within 60 s (membership cache).
+
+### First login stops at "Update account information" in Keycloak
+Keycloak's default user profile requires first and last name. Accounts created by the API set them from `displayName` or the email; older accounts ask once.
+
+### Platform admin endpoints return 403
+Grant the Keycloak realm role `platform_admin` (created by `keycloak:bootstrap`). Only realm roles starting with `platform_` reach the session; the BFF reads the ID token, which `keycloak:bootstrap` configures to carry realm roles.
 
 ### "ERR_PNPM_BROKEN_LOCKFILE ... found more" on install
 The lockfile is written by pnpm 11 (two YAML documents). Install pnpm 11: `npm i -g pnpm@11`.

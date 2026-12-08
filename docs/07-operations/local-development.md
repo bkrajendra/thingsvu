@@ -28,8 +28,8 @@ cp api/.env.example api/.env                                # then set KEYCLOAK_
 ```bash
 pnpm --filter api run db:bootstrap        # once: roles thingsvu_app / thingsvu_migrator, extensions, schema app (needs DB_ADMIN_*)
 pnpm --filter api run migrate             # as thingsvu_migrator; run after every pull that adds a migration
-pnpm --filter api run keycloak:bootstrap  # changes with tenant-access-control (no tenant_id mapper)
-pnpm --filter api run seed:demo           # prints a demo device token once; demo admin user
+pnpm --filter api run keycloak:bootstrap  # realm role platform_admin; removes the old tenant_id mapper
+pnpm --filter api run seed:demo           # demo tenant + domain demo.<TENANT_BASE_DOMAIN>, admin@demo.test as tenant_owner, device token printed once
 ```
 
 The API connects as `thingsvu_app` (`NOSUPERUSER`, `NOBYPASSRLS`). Never point `DB_USER` at `postgres`.
@@ -43,6 +43,15 @@ cp api/.env.example api/.env   # new DB_* variables; re-add KEYCLOAK_CLIENT_SECR
 pnpm --filter api run db:bootstrap && pnpm --filter api run migrate && pnpm --filter api run seed:demo
 ```
 Demo users already in Keycloak are reused by the seed; the demo device token is reissued.
+
+### Upgrading to tenant access control (migration 0004)
+```bash
+pnpm --filter api run db:bootstrap        # adds role thingsvu_rls_reader
+pnpm --filter api run migrate             # 0004: users, identities, domains, memberships; backfills user_profiles, then drops it
+pnpm --filter api run keycloak:bootstrap  # removes the tenant_id mapper
+pnpm --filter api run seed:demo           # adds the demo.localhost domain row
+```
+Add `TENANT_BASE_DOMAIN`, `PLATFORM_API_HOSTS`, `TRUSTED_PROXIES` to `api/.env` (see `.env.example`). Log out and in again: old sessions carry no `userId` and get 401.
 
 ## Run
 ```bash

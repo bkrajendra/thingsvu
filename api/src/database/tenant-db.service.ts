@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { getConnectionToken } from '@nestjs/sequelize';
-import type { Sequelize, Transaction } from 'sequelize';
+import { QueryTypes, type Sequelize, type Transaction } from 'sequelize';
 import { TenantContext } from '../tenancy/tenant-context';
 import { withTenantTransaction } from './tenant-transaction';
 
@@ -35,5 +35,19 @@ export class TenantDb {
 
   query(sql: string, options: Parameters<Sequelize['query']>[1]) {
     return this.sequelize.query(sql, options);
+  }
+
+  /** SELECT (or ... RETURNING) inside a tenant transaction, typed rows. */
+  select<T extends object>(
+    sql: string,
+    options: {
+      replacements?: Record<string, unknown>;
+      transaction: Transaction;
+    },
+  ): Promise<T[]> {
+    return this.sequelize.query<T>(sql, {
+      ...options,
+      type: QueryTypes.SELECT,
+    });
   }
 }

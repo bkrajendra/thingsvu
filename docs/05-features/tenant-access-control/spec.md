@@ -1,6 +1,6 @@
 # Feature: Tenant access control
 
-Status: Ready (starts after tenancy-rls-migration T-5) · Phase: 0 · Source: spec v2.2 §6.4, §7 · Last reviewed: 2026-12-07
+Status: Done · Phase: 0 · Source: spec v2.2 §6.4, §7 · Last reviewed: 2026-12-08
 
 ## Problem
 Phase 1.1 takes the tenant from the first DNS label (`TenantResolutionMiddleware.extractSlug`) and trusts a `tenant_id` claim copied from a Keycloak user attribute (`AuthService`, `TenantGuard`). Membership changes need a Keycloak attribute edit and re-login, a user cannot belong to two tenants, and the host is used without an exact registry match. See [ADR-007](../../06-decisions/ADR-007-identity-keycloak-bff-membership.md).

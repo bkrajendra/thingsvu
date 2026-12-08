@@ -37,23 +37,15 @@ describe('KeycloakAdminService', () => {
     expect(first.id).toEqual(second.id);
   });
 
-  it('ensureTenantIdUserProfileAttribute declares tenant_id and is idempotent', async () => {
-    await service.ensureTenantIdUserProfileAttribute();
-    await expect(
-      service.ensureTenantIdUserProfileAttribute(),
-    ).resolves.not.toThrow();
+  it('removeTenantIdMapper is idempotent', async () => {
+    await service.removeTenantIdMapper();
+    await expect(service.removeTenantIdMapper()).resolves.toBe(false);
+  });
 
-    const token = await service.getAdminToken();
-    const res = await fetch(
-      `${config.adminBaseUrl}/admin/realms/${config.realm}/users/profile`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    const profile = (await res.json()) as {
-      attributes: Array<{ name: string }>;
-    };
-    expect(profile.attributes.some((a) => a.name === 'tenant_id')).toBe(true);
+  it('findUserByEmail returns null for an unknown email', async () => {
+    await expect(
+      service.findUserByEmail(`nobody-${Date.now()}@demo.test`),
+    ).resolves.toBeNull();
   });
 
   it('setUserEnabled disables and re-enables a user without dropping other fields', async () => {
@@ -61,7 +53,6 @@ describe('KeycloakAdminService', () => {
     const email = `set-enabled-${Date.now()}@demo.test`;
     const created = await service.createUser({
       email,
-      tenantId: 'spec-tenant-id',
       temporaryPassword: 'SpecPass123!',
     });
 

@@ -13,7 +13,7 @@ describe('TelemetryRepository', () => {
   let deviceId: string;
 
   const asTenant = <T>(id: string, fn: () => Promise<T>) =>
-    TenantContext.run({ tenantId: id, slug: 'test' }, fn);
+    TenantContext.run({ tenantId: id, slug: 'test', name: 'Test' }, fn);
 
   beforeAll(async () => {
     const db = appTestDb();

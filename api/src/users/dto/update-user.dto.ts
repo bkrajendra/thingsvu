@@ -1,16 +1,13 @@
-import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsIn, IsOptional } from 'class-validator';
+import { TENANT_ROLES, type TenantRole } from '../../common/roles';
 
+/** Changes a membership in the current tenant, never the global account. */
 export class UpdateUserDto {
   @IsOptional()
-  @IsString()
-  @MaxLength(200)
-  displayName?: string;
+  @IsIn(TENANT_ROLES)
+  role?: TenantRole;
 
   @IsOptional()
-  @IsIn(['tenant_admin', 'tenant_user'])
-  role?: 'tenant_admin' | 'tenant_user';
-
-  @IsOptional()
-  @IsIn(['active', 'disabled'])
-  status?: 'active' | 'disabled';
+  @IsIn(['active', 'suspended'])
+  status?: 'active' | 'suspended';
 }

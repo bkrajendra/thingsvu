@@ -1,47 +1,41 @@
-import type { Sequelize } from 'sequelize';
 import Redis from 'ioredis';
+import type { Sequelize } from 'sequelize';
 import { TenantsService } from './tenants.service';
 import { TenantProvisioningService } from '../tenancy/tenant-provisioning.service';
-import { ControlTenant } from '../database/models/control/tenant.model';
+import { TenantSelectorService } from '../tenancy/tenant-selector.service';
 import { appTestDb } from '../testing/db';
+import { testConfig, testRedisOptions } from '../testing/config';
 
 describe('TenantsService', () => {
   let sequelize: Sequelize;
   let redis: Redis;
+  let selector: TenantSelectorService;
   let service: TenantsService;
-  const slug = `cache_${Date.now().toString(36)}`;
+  const slug = `cache${Date.now().toString(36)}`;
 
   beforeAll(() => {
     sequelize = appTestDb().sequelize;
-    redis = new Redis({
-      host: process.env.REDIS_HOST ?? 'localhost',
-      port: Number(process.env.REDIS_PORT ?? 6379),
-    });
-    service = new TenantsService({} as TenantProvisioningService, redis);
+    redis = new Redis(testRedisOptions());
+    const config = testConfig();
+    selector = new TenantSelectorService(config, sequelize, redis);
+    service = new TenantsService(
+      new TenantProvisioningService(sequelize, config),
+      selector,
+    );
   });
 
   afterAll(async () => {
-    await redis.del(`tenant:${slug}`);
-    await sequelize.close();
     redis.disconnect();
+    await sequelize.close();
   });
 
-  it('evicts the tenant-resolution cache entry when a tenant is updated', async () => {
-    const tenant = await ControlTenant.create({
-      slug,
-      name: 'Cache Test',
-      status: 'active',
-    });
-    await redis.set(
-      `tenant:${slug}`,
-      JSON.stringify({ id: tenant.id, status: 'active' }),
-      'EX',
-      60,
-    );
+  it('a suspended tenant stops resolving at once, even if it was cached', async () => {
+    const tenant = await service.create({ slug, name: 'Cache Test' });
+    const host = `${slug}.iotcloud.test`;
+    expect((await selector.select(host, undefined))?.status).toBe('active'); // cached now
 
     await service.update(tenant.id, { status: 'suspended' });
 
-    expect(await redis.get(`tenant:${slug}`)).toBeNull();
-    expect((await ControlTenant.findByPk(tenant.id))?.status).toBe('suspended');
+    expect((await selector.select(host, undefined))?.status).toBe('suspended');
   });
 });

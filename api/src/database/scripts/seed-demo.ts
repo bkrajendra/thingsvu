@@ -7,7 +7,8 @@ import { KeycloakAdminService } from '../../keycloak/keycloak-admin.service';
 import { DevicesService } from '../../devices/devices.service';
 import { DeviceCredentialsService } from '../../devices/device-credentials.service';
 import { ControlTenant } from '../models/control/tenant.model';
-import { UserProfile } from '../models/tenant/user-profile.model';
+import { UsersService } from '../../users/users.service';
+import { ConflictException } from '@nestjs/common';
 import { Device } from '../models/tenant/device.model';
 import { TenantDb } from '../tenant-db.service';
 
@@ -24,6 +25,7 @@ async function main() {
   const devicesService = app.get(DevicesService);
   const credentialsService = app.get(DeviceCredentialsService);
   const tenantDb = app.get(TenantDb);
+  const usersService = app.get(UsersService);
 
   let tenant = await ControlTenant.findOne({ where: { slug: DEMO_SLUG } });
   if (!tenant) {
@@ -34,42 +36,39 @@ async function main() {
     tenant = await ControlTenant.findByPk(provisioned.id);
   }
   if (!tenant) throw new Error('Failed to provision or find the demo tenant');
-  console.log(`Tenant ready: ${tenant.slug} (${tenant.id})`);
+  // Tenants created before tenant_domains existed have no domain row.
+  const demoDomain = `${DEMO_SLUG}.${process.env.TENANT_BASE_DOMAIN ?? 'localhost'}`;
+  await tenantDb.query(
+    `INSERT INTO app.tenant_domains (domain, tenant_id, status, is_primary, verified_at)
+     VALUES (:domain, :tenantId, 'active', true, now()) ON CONFLICT (domain) DO NOTHING`,
+    { replacements: { domain: demoDomain, tenantId: tenant.id } },
+  );
+  console.log(`Tenant ready: ${tenant.slug} (${tenant.id}) at ${demoDomain}`);
 
   await TenantContext.run(
-    { tenantId: tenant.id, slug: tenant.slug },
+    { tenantId: tenant.id, slug: tenant.slug, name: tenant.name },
     async () => {
-      let profile = await tenantDb.run((transaction) =>
-        UserProfile.findOne({
-          where: { email: DEMO_ADMIN_EMAIL },
-          transaction,
-        }),
-      );
-      if (!profile) {
-        const kcUser = await keycloakAdmin.createUser({
+      // One account per person; tenant access is a membership (ADR-007).
+      if (!(await keycloakAdmin.findUserByEmail(DEMO_ADMIN_EMAIL))) {
+        await keycloakAdmin.createUser({
           email: DEMO_ADMIN_EMAIL,
-          tenantId: tenant.id,
           temporaryPassword: DEMO_ADMIN_PASSWORD,
+          displayName: 'Demo Admin',
         });
-        await keycloakAdmin.assignRealmRole(kcUser.id, 'tenant_admin');
-        profile = await tenantDb.run((transaction, tenantId) =>
-          UserProfile.create(
-            {
-              tenantId,
-              keycloakSub: kcUser.id,
-              email: DEMO_ADMIN_EMAIL,
-              displayName: 'Demo Admin',
-              role: 'tenant_admin',
-              status: 'active',
-            },
-            { transaction },
-          ),
-        );
         console.log(
-          `Created demo tenant_admin: ${DEMO_ADMIN_EMAIL} / ${DEMO_ADMIN_PASSWORD} (temporary — Keycloak will prompt a change on first login)`,
+          `Created demo account: ${DEMO_ADMIN_EMAIL} / ${DEMO_ADMIN_PASSWORD} (temporary, Keycloak asks for a new one on first login)`,
         );
-      } else {
-        console.log(`Demo tenant_admin already exists: ${DEMO_ADMIN_EMAIL}`);
+      }
+      try {
+        await usersService.create({
+          email: DEMO_ADMIN_EMAIL,
+          displayName: 'Demo Admin',
+          role: 'tenant_owner',
+        });
+        console.log(`Demo admin is now tenant_owner of ${DEMO_SLUG}`);
+      } catch (err) {
+        if (!(err instanceof ConflictException)) throw err;
+        console.log(`Demo admin already a member of ${DEMO_SLUG}`);
       }
 
       let device = await tenantDb.run((transaction) =>

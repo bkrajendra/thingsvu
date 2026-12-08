@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
@@ -11,18 +12,20 @@ import { SESSION_REDIS_CLIENT } from './redis/redis.module';
 import { CsrfMiddleware } from './auth/csrf.middleware';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const config = app.get(ConfigService);
   const sessionRedis = app.get<RedisClientType>(SESSION_REDIS_CLIENT);
 
   app.setGlobalPrefix('api');
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
-  if (config.get<string>('NODE_ENV') === 'production') {
-    // Without this, express-session sees req.secure as false behind a
-    // TLS-terminating reverse proxy (the normal prod topology), so it
-    // silently refuses to set the secure cookie and login breaks.
-    app.getHttpAdapter().getInstance().set('trust proxy', 1);
-  }
+  // Only the configured ingress peers may set X-Forwarded-Host/Proto/For.
+  // req.hostname (tenant selection) and req.secure (secure cookies) depend
+  // on it; trusting any peer would let a client pick its tenant host.
+  const trustedProxies = (config.get<string>('TRUSTED_PROXIES') ?? '')
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  app.set('trust proxy', trustedProxies.length ? trustedProxies : false);
   app.use(cookieParser());
   app.use(
     session({

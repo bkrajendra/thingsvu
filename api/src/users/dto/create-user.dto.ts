@@ -5,6 +5,7 @@ import {
   IsString,
   MaxLength,
 } from 'class-validator';
+import { TENANT_ROLES, type TenantRole } from '../../common/roles';
 
 export class CreateUserDto {
   @IsEmail()
@@ -15,6 +16,6 @@ export class CreateUserDto {
   @MaxLength(200)
   displayName?: string;
 
-  @IsIn(['tenant_admin', 'tenant_user'])
-  role!: 'tenant_admin' | 'tenant_user';
+  @IsIn(TENANT_ROLES)
+  role!: TenantRole;
 }

@@ -10,7 +10,9 @@ import { DatabaseModule } from './database/database.module';
 import { RedisModule } from './redis/redis.module';
 import { AuthModule } from './auth/auth.module';
 import { TenancyModule } from './tenancy/tenancy.module';
-import { TenantResolutionMiddleware } from './tenancy/tenant-resolution.middleware';
+import { TenantContextMiddleware } from './tenancy/tenant-context.middleware';
+import { IdentityModule } from './identity/identity.module';
+import { MembershipsModule } from './memberships/memberships.module';
 import { TenantsModule } from './tenants/tenants.module';
 import { UsersModule } from './users/users.module';
 import { DeviceProfilesModule } from './device-profiles/device-profiles.module';
@@ -24,6 +26,8 @@ import { TelemetryModule } from './telemetry/telemetry.module';
     DatabaseModule,
     RedisModule,
     AuthModule,
+    IdentityModule,
+    MembershipsModule,
     TenancyModule,
     TenantsModule,
     UsersModule,
@@ -37,6 +41,6 @@ import { TelemetryModule } from './telemetry/telemetry.module';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(TenantResolutionMiddleware).forRoutes('*');
+    consumer.apply(TenantContextMiddleware).forRoutes('*');
   }
 }

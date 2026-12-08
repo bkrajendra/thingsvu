@@ -1,62 +1,47 @@
-import {
-  ForbiddenException,
-  UnauthorizedException,
-  type ExecutionContext,
-} from '@nestjs/common';
+import { ForbiddenException, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { RolesGuard } from './roles.guard';
-
-function contextWithRoles(
-  roles: string[] | undefined,
-  required: string[],
-): ExecutionContext {
-  const req = { session: { user: roles ? { roles } : undefined } };
-  const ctx = {
-    switchToHttp: () => ({ getRequest: () => req }),
-    getHandler: () => () => required,
-    getClass: () => class {},
-  } as unknown as ExecutionContext;
-  return ctx;
-}
+import type { TenantRole } from './roles';
+import { TenantContext } from '../tenancy/tenant-context';
 
 describe('RolesGuard', () => {
-  it('allows the request when no roles are required', () => {
-    const reflector = {
-      getAllAndOverride: () => undefined,
-    } as unknown as Reflector;
-    const guard = new RolesGuard(reflector);
-    expect(guard.canActivate(contextWithRoles(['tenant_user'], []))).toBe(true);
+  const ctx = {
+    getHandler: () => undefined,
+    getClass: () => undefined,
+    switchToHttp: () => ({ getRequest: () => ({}) }),
+  } as unknown as ExecutionContext;
+  const guardRequiring = (required: TenantRole[] | undefined) =>
+    new RolesGuard({
+      getAllAndOverride: () => required,
+    } as unknown as Reflector);
+  const withRoles = <T>(roles: TenantRole[] | undefined, fn: () => T) =>
+    TenantContext.run({ tenantId: 't', slug: 's', name: 'n', roles }, fn);
+
+  it('allows when no roles are required', () => {
+    expect(
+      withRoles([], () => guardRequiring(undefined).canActivate(ctx)),
+    ).toBe(true);
   });
 
-  it('allows the request when the user has a required role', () => {
-    const reflector = {
-      getAllAndOverride: () => ['tenant_admin'],
-    } as unknown as Reflector;
-    const guard = new RolesGuard(reflector);
+  it('allows when the membership has one of the required roles', () => {
     expect(
-      guard.canActivate(
-        contextWithRoles(['tenant_admin', 'tenant_user'], ['tenant_admin']),
+      withRoles(['operator'], () =>
+        guardRequiring(['tenant_admin', 'operator']).canActivate(ctx),
       ),
     ).toBe(true);
   });
 
-  it('rejects when the user lacks a required role', () => {
-    const reflector = {
-      getAllAndOverride: () => ['tenant_admin'],
-    } as unknown as Reflector;
-    const guard = new RolesGuard(reflector);
+  it('forbids when the membership lacks the role', () => {
     expect(() =>
-      guard.canActivate(contextWithRoles(['tenant_user'], ['tenant_admin'])),
+      withRoles(['viewer'], () =>
+        guardRequiring(['tenant_admin']).canActivate(ctx),
+      ),
     ).toThrow(ForbiddenException);
   });
 
-  it('rejects when there is no session at all', () => {
-    const reflector = {
-      getAllAndOverride: () => ['tenant_admin'],
-    } as unknown as Reflector;
-    const guard = new RolesGuard(reflector);
+  it('forbids when there is no membership', () => {
     expect(() =>
-      guard.canActivate(contextWithRoles(undefined, ['tenant_admin'])),
-    ).toThrow(UnauthorizedException);
+      withRoles(undefined, () => guardRequiring(['viewer']).canActivate(ctx)),
+    ).toThrow(ForbiddenException);
   });
 });

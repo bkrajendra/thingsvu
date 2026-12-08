@@ -20,7 +20,7 @@ describe('DevicesService', () => {
   afterAll(() => sequelize.close());
 
   const asTenant = <T>(tenantId: string, fn: () => Promise<T>) =>
-    TenantContext.run({ tenantId, slug: 'test' }, fn);
+    TenantContext.run({ tenantId, slug: 'test', name: 'Test' }, fn);
 
   it('creates a device for the current tenant and finds it again', async () => {
     const device = await asTenant(tenantA, () =>

@@ -7,15 +7,15 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { Roles } from '../common/roles.decorator';
-import { RolesGuard } from '../common/roles.guard';
+import { PlatformRoles } from '../common/roles.decorator';
+import { PlatformRolesGuard } from '../common/platform-roles.guard';
 import { CreateTenantDto } from './dto/create-tenant.dto';
 import { UpdateTenantDto } from './dto/update-tenant.dto';
 import { TenantsService } from './tenants.service';
 
 @Controller({ path: 'tenants', version: '1' })
-@UseGuards(RolesGuard)
-@Roles('platform_admin')
+@UseGuards(PlatformRolesGuard)
+@PlatformRoles('platform_admin')
 export class TenantsController {
   constructor(private readonly tenantsService: TenantsService) {}
 

@@ -52,7 +52,7 @@ export class AuthController {
       { code, state, iss },
       { codeVerifier: req.session.pkceVerifier, state: req.session.oauthState },
     );
-    const sessionUser = this.authService.toSessionUser(tokenSet);
+    const sessionUser = await this.authService.toSessionUser(tokenSet);
 
     // Regenerate the session on successful login (new session ID) rather than
     // reusing the pre-auth session — prevents session fixation, where an

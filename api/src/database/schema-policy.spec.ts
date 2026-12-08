@@ -1,6 +1,10 @@
 import type { Sequelize } from 'sequelize';
 import { appSequelize } from '../testing/db';
 
+// Platform registry tables: carry tenant_id but are looked up across tenants
+// by the tenancy and device-auth modules only (data-architecture.md).
+const PLATFORM_TABLES = ['device_token_index', 'tenant_domains'];
+
 // Tables isolated by a tenant-filtered view instead of RLS (ADR-013).
 const VIEW_PROTECTED = ['telemetry_data'];
 
@@ -35,7 +39,7 @@ describe('Database security invariants', () => {
       JOIN pg_namespace n ON n.oid = c.relnamespace
       JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped
       WHERE n.nspname = 'app' AND c.relkind IN ('r', 'p')
-        AND c.relname NOT IN ('device_token_index', ${VIEW_PROTECTED.map((t) => `'${t}'`).join(', ')})
+        AND c.relname NOT IN (${PLATFORM_TABLES.map((t) => `'${t}'`).join(', ')}, ${VIEW_PROTECTED.map((t) => `'${t}'`).join(', ')})
     `);
     const unprotected = (
       rows as {

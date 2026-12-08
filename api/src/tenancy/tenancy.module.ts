@@ -1,17 +1,26 @@
 import { Module } from '@nestjs/common';
-import { DatabaseModule } from '../database/database.module';
+import { MembershipsModule } from '../memberships/memberships.module';
 import { RedisModule } from '../redis/redis.module';
+import { TenantBootstrapController } from './bootstrap.controller';
+import { TenantContextMiddleware } from './tenant-context.middleware';
+import { TenantMemberGuard } from './tenant-member.guard';
 import { TenantProvisioningService } from './tenant-provisioning.service';
-import { TenantResolutionMiddleware } from './tenant-resolution.middleware';
-import { TenantGuard } from './tenant.guard';
+import { TenantSelectorService } from './tenant-selector.service';
 
 @Module({
-  imports: [DatabaseModule, RedisModule],
+  imports: [RedisModule, MembershipsModule],
+  controllers: [TenantBootstrapController],
   providers: [
     TenantProvisioningService,
-    TenantResolutionMiddleware,
-    TenantGuard,
+    TenantSelectorService,
+    TenantContextMiddleware,
+    TenantMemberGuard,
   ],
-  exports: [TenantProvisioningService, TenantResolutionMiddleware, TenantGuard],
+  exports: [
+    TenantProvisioningService,
+    TenantSelectorService,
+    TenantContextMiddleware,
+    TenantMemberGuard,
+  ],
 })
 export class TenancyModule {}
