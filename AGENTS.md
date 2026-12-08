@@ -36,7 +36,7 @@ Precedence when docs disagree: accepted ADR > contracts > architecture > domain 
 6. Write or update the tests named in the task (test IDs from `test-cases.md` in test names).
 7. Implement the smallest change that passes them.
 8. Run lint, type check and the affected tests.
-9. Update `tasks.md` status and any doc the change made stale.
+9. Update the task status in `tasks.md` and the task board in `docs/05-features/README.md`, plus any doc the change made stale.
 10. If you had to deviate from a design or ADR, stop and propose a new ADR or a design change instead of coding around it.
 11. Summarise what changed, what was tested and what was not.
 
